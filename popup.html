@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Auto Clicker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --panel: #12121a;
+    --border: #1e1e2e;
+    --accent: #00ff88;
+    --red: #ff3c6e;
+    --yellow: #ffd93d;
+    --text: #e0e0f0;
+    --muted: #555570;
+  }
+
+  body {
+    width: 300px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 16px;
+  }
+
+  .title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+
+  .subtitle {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .field { margin-bottom: 12px; }
+
+  .selector-row { display: flex; gap: 6px; align-items: flex-start; }
+  .selector-row input { flex: 1; }
+
+  input {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus { border-color: var(--accent); }
+
+  .btn-pick {
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-size: 14px;
+    white-space: nowrap;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .btn-pick:hover { background: rgba(0,255,136,0.1); }
+  .btn-pick.active { background: rgba(0,255,136,0.2); animation: blink 1s infinite; }
+
+  @keyframes blink {
+    0%, 100% { border-color: var(--accent); }
+    50% { border-color: transparent; }
+  }
+
+  .picked-label {
+    font-size: 10px;
+    color: var(--accent);
+    margin-top: 4px;
+    min-height: 14px;
+  }
+
+  .hint { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+  .row { display: flex; gap: 8px; }
+  .row .field { flex: 1; }
+
+  .btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin-top: 4px;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn-start { background: var(--accent); color: #000; }
+  .btn-stop { background: transparent; color: var(--red); border: 1px solid var(--red) !important; }
+
+  .status {
+    margin-top: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: none;
+  }
+
+  .status.visible { display: block; }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .stat-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-val { color: var(--accent); font-weight: 700; }
+
+  .progress {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.5s;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 6px;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .log {
+    margin-top: 10px;
+    max-height: 70px;
+    overflow-y: auto;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.8;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  .ok { color: var(--accent); }
+  .err { color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="title">⚡ Auto Clicker</div>
+<div class="subtitle">Edge Extension v2</div>
+
+<div class="field">
+  <label>Target Button</label>
+  <div class="selector-row">
+    <input type="text" id="selector" placeholder="#id or .class" />
+    <button class="btn-pick" id="btnPick" title="Click to pick element on page">🎯</button>
+  </div>
+  <div class="picked-label" id="pickedLabel"></div>
+  <div class="hint">Type a selector, or click 🎯 then click your button on the page</div>
+</div>
+
+<div class="row">
+  <div class="field">
+    <label>Every (seconds)</label>
+    <input type="number" id="interval" value="30" min="5" max="3600" />
+  </div>
+  <div class="field">
+    <label>For (hours)</label>
+    <input type="number" id="duration" value="6" min="0.1" max="24" step="0.5" />
+  </div>
+</div>
+
+<button class="btn btn-start" id="btnStart">▶ Start on Active Tab</button>
+<button class="btn btn-stop" id="btnStop" style="display:none">⏹ Stop</button>
+
+<div class="status" id="status">
+  <div class="stat-row">
+    <span class="stat-label"><span class="dot"></span>Status</span>
+    <span class="stat-val" id="statStatus">Running</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-label">Clicks</span>
+    <span class="stat-val" id="statClicks">0 / 0</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-label">Next click</span>
+    <span class="stat-val" id="statNext">—</span>
+  </div>
+  <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="log" id="log"></div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
